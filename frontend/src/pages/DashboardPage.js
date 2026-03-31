@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import {
   Send, Clock, AlertTriangle, CheckCircle2, FileText,
   MapPin, ChevronRight, Loader2, Filter, BarChart3,
@@ -33,6 +34,7 @@ const fadeUp = {
 
 const DashboardPage = () => {
   const { api } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [stats, setStats] = useState({ total: 0, sent: 0, pending: 0, escalated: 0, resolved: 0 });
   const [complaints, setComplaints] = useState([]);
@@ -60,18 +62,18 @@ const DashboardPage = () => {
   };
 
   const statCards = [
-    { key: 'total', label: 'Total', value: stats.total, icon: BarChart3, color: '#A855F7' },
-    { key: 'sent', label: 'Sent', value: stats.sent, icon: Send, color: '#10B981' },
-    { key: 'pending', label: 'Pending', value: stats.pending, icon: Clock, color: '#F59E0B' },
-    { key: 'escalated', label: 'Escalated', value: stats.escalated, icon: AlertTriangle, color: '#EF4444' },
+    { key: 'total', label: t('totalComplaints'), value: stats.total, icon: BarChart3, color: '#A855F7' },
+    { key: 'sent', label: t('sentComplaints'), value: stats.sent, icon: Send, color: '#10B981' },
+    { key: 'pending', label: t('pendingComplaints'), value: stats.pending, icon: Clock, color: '#F59E0B' },
+    { key: 'escalated', label: t('escalatedComplaints'), value: stats.escalated, icon: AlertTriangle, color: '#EF4444' },
   ];
 
   const filterTabs = [
-    { key: 'all', label: 'All' },
-    { key: 'sent', label: 'Sent' },
-    { key: 'pending', label: 'Pending' },
-    { key: 'escalated', label: 'Escalated' },
-    { key: 'resolved', label: 'Resolved' },
+    { key: 'all', label: t('all') },
+    { key: 'sent', label: t('sent') },
+    { key: 'pending', label: t('pending') },
+    { key: 'escalated', label: t('escalated') },
+    { key: 'resolved', label: t('resolved') },
   ];
 
   return (
@@ -90,9 +92,9 @@ const DashboardPage = () => {
           className="mb-8"
         >
           <h1 className="font-heading text-3xl sm:text-4xl font-bold text-white tracking-tight" data-testid="dashboard-title">
-            Complaint Dashboard
+            {t('complaintDashboard')}
           </h1>
-          <p className="text-white/40 text-sm mt-1 font-body">Real-time tracking of all civic complaints</p>
+          <p className="text-white/40 text-sm mt-1 font-body">{t('realTimeTracking')}</p>
         </motion.div>
 
         {/* Stats Grid */}
@@ -120,7 +122,7 @@ const DashboardPage = () => {
                 </div>
               </div>
               <div className="text-2xl font-heading font-bold text-white">{s.value}</div>
-              <div className="text-xs text-white/40 mt-0.5 font-body">{s.label} Complaints</div>
+              <div className="text-xs text-white/40 mt-0.5 font-body">{s.label}</div>
             </motion.div>
           ))}
         </motion.div>
@@ -157,9 +159,9 @@ const DashboardPage = () => {
             data-testid="empty-state"
           >
             <FileText size={48} className="text-white/10 mx-auto mb-4" />
-            <h3 className="text-white/30 font-heading text-lg mb-1">No complaints found</h3>
+            <h3 className="text-white/30 font-heading text-lg mb-1">{t('noComplaints')}</h3>
             <p className="text-white/15 text-sm font-body">
-              {filter !== 'all' ? 'Try a different filter' : 'Be the first to file a complaint'}
+              {filter !== 'all' ? t('tryDifferentFilter') : ''}
             </p>
           </motion.div>
         ) : (

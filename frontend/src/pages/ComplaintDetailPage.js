@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { motion } from 'framer-motion';
 import MapPicker from '../components/MapPicker';
 import { toast } from 'sonner';
@@ -23,9 +24,10 @@ const escalationSteps = [
   { level: 3, label: 'Level 3', desc: 'Maximum escalation' },
 ];
 
-const ComplaintDetailPage = ({ onAuthClick }) => {
+const ComplaintDetailPage = () => {
   const { id } = useParams();
   const { user, api } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +50,6 @@ const ComplaintDetailPage = ({ onAuthClick }) => {
   };
 
   const handleEscalate = async () => {
-    if (!user) { onAuthClick('login'); return; }
     setActionLoading('escalate');
     try {
       const res = await api.patch(`/complaint/${id}/escalate`);
@@ -62,7 +63,6 @@ const ComplaintDetailPage = ({ onAuthClick }) => {
   };
 
   const handleResolve = async () => {
-    if (!user) { onAuthClick('login'); return; }
     setActionLoading('resolve');
     try {
       const res = await api.patch(`/complaint/${id}/resolve`);
@@ -112,7 +112,7 @@ const ComplaintDetailPage = ({ onAuthClick }) => {
           data-testid="back-btn"
           className="flex items-center gap-2 text-white/40 hover:text-white/70 text-sm mb-6"
         >
-          <ArrowLeft size={16} /> Back to Dashboard
+          <ArrowLeft size={16} /> {t('backToDashboard')}
         </motion.button>
 
         {/* Header */}

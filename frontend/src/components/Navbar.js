@@ -1,21 +1,29 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shield, LayoutDashboard, FileText, LogOut, Menu, X } from 'lucide-react';
+import { Shield, LayoutDashboard, FileText, LogOut, Menu, X, Globe } from 'lucide-react';
 
 const CIVIC_SHIELD = "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/e9be9c80b22de0fc370ca8ea71482efbd8d923e8d687be556041ef7b259c6357.png";
 
-const navLinks = [
-  { to: '/', label: 'Home', icon: Shield },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/submit', label: 'File Complaint', icon: FileText, auth: true },
-];
-
 const Navbar = ({ onAuthClick }) => {
   const { user, logout } = useAuth();
+  const { language, toggleLanguage, t } = useLanguage();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks = [
+    { to: '/', label: t('home'), icon: Shield },
+    { to: '/dashboard', label: t('dashboard'), icon: LayoutDashboard, auth: true },
+    { to: '/submit', label: t('fileComplaint'), icon: FileText, auth: true },
+  ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   return (
     <nav
@@ -24,13 +32,11 @@ const Navbar = ({ onAuthClick }) => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5" data-testid="nav-logo">
             <img src={CIVIC_SHIELD} alt="CivicVoice" className="w-8 h-8 object-contain" />
             <span className="text-lg font-heading font-bold gradient-text">CivicVoice</span>
           </Link>
 
-          {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => {
               if (link.auth && !user) return null;
@@ -59,8 +65,18 @@ const Navbar = ({ onAuthClick }) => {
             })}
           </div>
 
-          {/* Auth Area */}
           <div className="flex items-center gap-3">
+            {/* Language Toggle */}
+            <button
+              onClick={toggleLanguage}
+              data-testid="language-toggle"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.03] border border-white/[0.08] text-white/60 hover:text-white hover:border-purple-500/30"
+              title={t('language')}
+            >
+              <Globe size={13} />
+              <span>{language === 'en' ? 'EN' : 'தமிழ்'}</span>
+            </button>
+
             {user ? (
               <div className="flex items-center gap-3">
                 <div
@@ -71,24 +87,24 @@ const Navbar = ({ onAuthClick }) => {
                 </div>
                 <span className="text-sm text-white/70 hidden lg:block font-body">{user.name}</span>
                 <button
-                  onClick={logout}
+                  onClick={handleLogout}
                   data-testid="logout-btn"
                   className="text-white/40 hover:text-white/80 p-1.5"
+                  title={t('logout')}
                 >
                   <LogOut size={16} />
                 </button>
               </div>
             ) : (
-              <button
-                onClick={onAuthClick}
+              <Link
+                to="/login"
                 data-testid="sign-in-btn"
                 className="neon-btn px-5 py-2 rounded-full text-sm"
               >
-                Sign In
-              </button>
+                {t('signIn')}
+              </Link>
             )}
 
-            {/* Mobile menu */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               className="md:hidden text-white/60 hover:text-white p-1"
@@ -100,7 +116,6 @@ const Navbar = ({ onAuthClick }) => {
         </div>
       </div>
 
-      {/* Mobile Nav */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div

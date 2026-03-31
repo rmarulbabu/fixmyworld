@@ -267,6 +267,52 @@ class CivicVoiceAPITester:
         else:
             self.log_test("Reverse geocode", False, f"Geocoding failed: {data}")
 
+    def test_generate_complaint_endpoint(self):
+        """Test POST /api/generate-complaint requires auth and processes image"""
+        if not self.token:
+            self.log_test("Generate complaint endpoint (no auth)", False, "No token available")
+            return
+            
+        # Test with a simple base64 JPEG image (1x1 pixel)
+        test_image_data = {
+            "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/8A8A",
+            "language": "en",
+            "category": "road",
+            "location": "Test Location"
+        }
+        
+        print("⏳ Testing AI complaint generation (may take a few seconds)...")
+        success, data = self.make_request('POST', '/generate-complaint', test_image_data, 200, auth_required=True)
+        
+        if success and isinstance(data, dict):
+            required_fields = ['title', 'description']
+            missing_fields = [f for f in required_fields if f not in data]
+            
+            if not missing_fields:
+                self.log_test("Generate complaint endpoint", True, f"AI generated: {data['title'][:50]}...")
+            else:
+                self.log_test("Generate complaint endpoint", False, f"Missing fields: {missing_fields}")
+        else:
+            # Check if it's an AI service configuration issue
+            if isinstance(data, dict) and 'detail' in data and 'AI analysis failed' in data['detail']:
+                self.log_test("Generate complaint endpoint", False, f"AI service issue (may need proper LLM key): {data['detail'][:100]}...")
+            else:
+                self.log_test("Generate complaint endpoint", False, f"Generation failed: {data}")
+
+    def test_generate_complaint_no_auth(self):
+        """Test POST /api/generate-complaint without auth returns 401"""
+        test_image_data = {
+            "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/8A8A",
+            "language": "en"
+        }
+        
+        success, data = self.make_request('POST', '/generate-complaint', test_image_data, 401, auth_required=False)
+        
+        if success:
+            self.log_test("Generate complaint endpoint (no auth)", True, "Correctly requires authentication")
+        else:
+            self.log_test("Generate complaint endpoint (no auth)", False, f"Should return 401, got: {data}")
+
     def run_all_tests(self):
         """Run complete test suite"""
         print("🚀 Starting CivicVoice Backend API Tests")
@@ -283,6 +329,11 @@ class CivicVoiceAPITester:
         self.test_user_registration()
         admin_token = self.test_admin_login()
         self.test_auth_me()
+        
+        # AI generation tests (requires auth)
+        self.test_generate_complaint_no_auth()
+        self.test_generate_complaint_endpoint()
+        
         self.test_auth_logout()
         
         # Complaint workflow tests

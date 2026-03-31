@@ -4,6 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { motion } from 'framer-motion';
 import { ArrowRight, Brain, Building2, TrendingUp, Send, ShieldCheck, MapPin } from 'lucide-react';
 
+import { useLanguage } from '../contexts/LanguageContext';
+
 const HERO_BG = "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/9cbea6966c3f580c2c9d5ea82b01c6cfe200633a856152f2ae4fb6dcfc65cbbc.png";
 const CIVIC_SHIELD = "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/e9be9c80b22de0fc370ca8ea71482efbd8d923e8d687be556041ef7b259c6357.png";
 
@@ -30,6 +32,7 @@ const stats = [
 
 const HomePage = ({ onAuthClick }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const handleCTA = () => {
@@ -69,13 +72,13 @@ const HomePage = ({ onAuthClick }) => {
             </motion.div>
 
             <h1 className="font-heading text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05] mb-6">
-              <span className="gradient-text">Your Voice,</span>
+              <span className="gradient-text">{t('heroTitle1')}</span>
               <br />
-              <span className="text-white">Their Action.</span>
+              <span className="text-white">{t('heroTitle2')}</span>
             </h1>
 
             <p className="text-base sm:text-lg text-[#A1A1AA] max-w-xl mb-10 leading-relaxed font-body">
-              AI-powered complaint escalation that transforms your grievances into formal letters and delivers them to the right government authority. Track, escalate, and get results.
+              {t('heroDesc')}
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -86,17 +89,17 @@ const HomePage = ({ onAuthClick }) => {
                 data-testid="hero-cta-btn"
                 className="neon-btn px-8 py-3.5 rounded-full text-base font-medium flex items-center gap-2.5"
               >
-                File a Complaint
+                {t('fileCTA')}
                 <ArrowRight size={18} />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => navigate('/dashboard')}
+                onClick={() => user ? navigate('/dashboard') : onAuthClick('login')}
                 data-testid="hero-dashboard-btn"
                 className="glass-card px-8 py-3.5 rounded-full text-white/70 font-medium text-base hover:text-white glass-card-hover"
               >
-                View Dashboard
+                {t('viewDashboard')}
               </motion.button>
             </div>
           </motion.div>
@@ -133,10 +136,10 @@ const HomePage = ({ onAuthClick }) => {
             transition={{ duration: 0.5 }}
             className="mb-16"
           >
-            <p className="text-xs uppercase tracking-[0.15em] text-purple-400 mb-3 font-body">How It Works</p>
+            <p className="text-xs uppercase tracking-[0.15em] text-purple-400 mb-3 font-body">{t('howItWorks')}</p>
             <h2 className="font-heading text-3xl sm:text-4xl font-semibold text-white tracking-tight">
-              From complaint to action<br />
-              <span className="text-white/40">in three steps.</span>
+              {t('fromComplaintToAction')}<br />
+              <span className="text-white/40">{t('inThreeSteps')}</span>
             </h2>
           </motion.div>
 
@@ -177,10 +180,10 @@ const HomePage = ({ onAuthClick }) => {
             viewport={{ once: true }}
           >
             <h2 className="font-heading text-3xl sm:text-4xl font-bold text-white mb-4">
-              Ready to make a difference?
+              {t('readyToMakeDifference')}
             </h2>
             <p className="text-white/40 mb-8 font-body max-w-md mx-auto">
-              Your complaint deserves to be heard. Let AI amplify your voice to the right authorities.
+              {t('readyCTADesc')}
             </p>
             <motion.button
               whileHover={{ scale: 1.03 }}
@@ -189,7 +192,7 @@ const HomePage = ({ onAuthClick }) => {
               data-testid="cta-submit-btn"
               className="neon-btn px-10 py-4 rounded-full text-base font-medium inline-flex items-center gap-2.5"
             >
-              Get Started Now
+              {t('getStarted')}
               <ArrowRight size={18} />
             </motion.button>
           </motion.div>

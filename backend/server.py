@@ -328,6 +328,88 @@ async def refresh_token_endpoint(request: Request, response: Response):
     response.set_cookie("access_token", access_token, httponly=True, samesite="none", secure=True, max_age=ACCESS_TOKEN_EXPIRE * 60)
     return {"access_token": access_token}
 
+# ==================== AI IMAGE ANALYSIS & COMPLAINT GENERATION ====================
+
+class GenerateComplaintRequest(BaseModel):
+    image: str
+    language: str = "en"
+    category: str = ""
+    location: str = ""
+
+@api_router.post("/generate-complaint")
+async def generate_complaint_from_image(data: GenerateComplaintRequest, request: Request):
+    user = await get_current_user(request)
+    
+    image = data.image
+    language = data.language
+    category = data.category
+    location = data.location
+
+    # Extract content type and base64 from data URL
+    if "base64," in image:
+        header, base64_data = image.split("base64,", 1)
+        content_type = header.split(":")[1].split(";")[0] if ":" in header else "image/jpeg"
+    else:
+        base64_data = image
+        content_type = "image/jpeg"
+
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="AI service not configured")
+
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, FileContent
+
+        lang_instruction = "Generate the complaint entirely in Tamil language (தமிழ்). Use formal Tamil." if language == "ta" else "Generate the complaint in English."
+
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=str(uuid.uuid4()),
+            system_message=f"You are a civic complaint analyzer and writer for Indian government authorities. Analyze images of civic issues and generate formal, detailed complaint text. {lang_instruction}"
+        )
+
+        category_hint = f"\nThe user has categorized this as: {category}" if category else ""
+        location_hint = f"\nLocation: {location}" if location else ""
+
+        prompt = f"""Analyze this image carefully and identify any civic issues visible (road damage, potholes, garbage accumulation, drainage problems, broken electricity infrastructure, water supply issues, pollution, illegal construction, safety hazards, etc.).
+
+Generate a formal complaint based on what you observe in the image.{category_hint}{location_hint}
+
+{lang_instruction}
+
+You MUST return ONLY valid JSON in this exact format, no other text:
+{{"title": "A clear, concise title summarizing the issue", "description": "A detailed formal complaint paragraph (150-250 words) describing the issue, its impact on citizens, and requesting immediate action"}}"""
+
+        file_content = FileContent(content_type=content_type, file_content_base64=base64_data)
+        user_message = UserMessage(text=prompt, file_contents=[file_content])
+        response = await chat.send_message(user_message)
+
+        # Parse JSON response
+        import json
+        # Try to find JSON in the response
+        response_text = response.strip()
+        if response_text.startswith("```"):
+            # Remove markdown code block
+            lines = response_text.split("\n")
+            response_text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
+        
+        try:
+            result = json.loads(response_text)
+        except json.JSONDecodeError:
+            # Try to extract JSON from response
+            start = response_text.find("{")
+            end = response_text.rfind("}") + 1
+            if start >= 0 and end > start:
+                result = json.loads(response_text[start:end])
+            else:
+                result = {"title": "Civic Issue Report", "description": response_text}
+
+        return {"title": result.get("title", "Civic Issue Report"), "description": result.get("description", response_text)}
+
+    except Exception as e:
+        logger.error(f"AI image analysis failed: {e}")
+        raise HTTPException(status_code=500, detail=f"AI analysis failed: {str(e)}")
+
 # ==================== COMPLAINT ENDPOINTS ====================
 
 @api_router.post("/complaint")

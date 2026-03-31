@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shield, LayoutDashboard, FileText, LogOut, Menu, X, Globe } from 'lucide-react';
+import { Shield, LayoutDashboard, FileText, LogOut, Menu, X, Globe, History } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 const CIVIC_SHIELD = "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/e9be9c80b22de0fc370ca8ea71482efbd8d923e8d687be556041ef7b259c6357.png";
 
@@ -17,6 +18,7 @@ const Navbar = ({ onAuthClick }) => {
   const navLinks = [
     { to: '/', label: t('home'), icon: Shield },
     { to: '/dashboard', label: t('dashboard'), icon: LayoutDashboard, auth: true },
+    { to: '/my-complaints', label: language === 'ta' ? 'என் புகார்கள்' : 'My Complaints', icon: History, auth: true },
     { to: '/submit', label: t('fileComplaint'), icon: FileText, auth: true },
   ];
 
@@ -78,7 +80,8 @@ const Navbar = ({ onAuthClick }) => {
             </button>
 
             {user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <NotificationBell />
                 <div
                   data-testid="user-avatar"
                   className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-600 to-pink-500 flex items-center justify-center text-white font-medium text-sm"

@@ -376,7 +376,7 @@ Generate a formal complaint based on what you observe in the image.{category_hin
 {lang_instruction}
 
 You MUST return ONLY valid JSON in this exact format, no other text:
-{{"title": "A clear, concise title summarizing the issue", "description": "A detailed formal complaint paragraph (150-250 words) describing the issue, its impact on citizens, and requesting immediate action"}}"""
+{{"title": "A clear, concise title summarizing the issue", "description": "A detailed formal complaint paragraph (150-250 words) describing the issue, its impact on citizens, and requesting immediate action", "suggested_category": "one of: road, electricity, water, crime, cyber, women, pollution, land", "priority": "one of: low, medium, high"}}"""
 
         file_content = FileContent(content_type="image", file_content_base64=base64_data)
         user_message = UserMessage(text=prompt, file_contents=[file_content])
@@ -402,7 +402,12 @@ You MUST return ONLY valid JSON in this exact format, no other text:
             else:
                 result = {"title": "Civic Issue Report", "description": response_text}
 
-        return {"title": result.get("title", "Civic Issue Report"), "description": result.get("description", response_text)}
+        return {
+            "title": result.get("title", "Civic Issue Report"),
+            "description": result.get("description", response_text),
+            "suggested_category": result.get("suggested_category", ""),
+            "priority": result.get("priority", "medium")
+        }
 
     except Exception as e:
         logger.error(f"AI image analysis failed: {e}")
@@ -455,6 +460,13 @@ async def create_complaint(data: ComplaintCreate, request: Request):
             complaint["timeline"].append({"status": "email_sent", "timestamp": now, "note": f"Email sent to {authority['email']}"})
     await db.complaints.insert_one(complaint)
     complaint.pop("_id", None)
+    # Create notification
+    await create_notification(
+        user["id"],
+        f"Your complaint about {authority['category']} at {data.location} has been submitted",
+        "complaint_created",
+        complaint["id"]
+    )
     return complaint
 
 @api_router.get("/complaints")
@@ -468,11 +480,17 @@ async def list_complaints(status: Optional[str] = None, category: Optional[str] 
     return {"complaints": complaints}
 
 @api_router.get("/my-complaints")
-async def my_complaints(request: Request, status: Optional[str] = None):
+async def my_complaints(request: Request, status: Optional[str] = None, search: Optional[str] = None):
     user = await get_current_user(request)
     query = {"user_id": user["id"]}
     if status:
         query["status"] = status
+    if search:
+        query["$or"] = [
+            {"description": {"$regex": search, "$options": "i"}},
+            {"location": {"$regex": search, "$options": "i"}},
+            {"ai_letter": {"$regex": search, "$options": "i"}},
+        ]
     complaints = await db.complaints.find(query, {"_id": 0, "image": 0}).sort("created_at", -1).to_list(200)
     return {"complaints": complaints}
 
@@ -500,6 +518,12 @@ async def escalate_complaint(complaint_id: str, request: Request):
          "$push": {"timeline": {"status": new_status, "timestamp": now, "note": f"Manually escalated to level {new_level} by {user['name']}"}}}
     )
     updated = await db.complaints.find_one({"id": complaint_id}, {"_id": 0})
+    await create_notification(
+        complaint["user_id"],
+        f"Your complaint has been escalated to Level {new_level}",
+        "complaint_escalated",
+        complaint_id
+    )
     return updated
 
 @api_router.patch("/complaint/{complaint_id}/resolve")
@@ -515,9 +539,62 @@ async def resolve_complaint(complaint_id: str, request: Request):
          "$push": {"timeline": {"status": "resolved", "timestamp": now, "note": f"Marked as resolved by {user['name']}"}}}
     )
     updated = await db.complaints.find_one({"id": complaint_id}, {"_id": 0})
+    await create_notification(
+        complaint["user_id"],
+        f"Your complaint about {complaint.get('authority', {}).get('category', '')} has been resolved",
+        "complaint_resolved",
+        complaint_id
+    )
     return updated
 
 # ==================== UTILITY ENDPOINTS ====================
+
+# ==================== NOTIFICATION SYSTEM ====================
+
+async def create_notification(user_id: str, message: str, notif_type: str, complaint_id: str = None):
+    notif = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "message": message,
+        "type": notif_type,
+        "complaint_id": complaint_id,
+        "is_read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.notifications.insert_one(notif)
+    return notif
+
+@api_router.get("/notifications")
+async def get_notifications(request: Request):
+    user = await get_current_user(request)
+    notifications = await db.notifications.find(
+        {"user_id": user["id"]}, {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    unread_count = await db.notifications.count_documents({"user_id": user["id"], "is_read": False})
+    return {"notifications": notifications, "unread_count": unread_count}
+
+@api_router.post("/notifications/read")
+async def mark_notification_read(request: Request):
+    user = await get_current_user(request)
+    body = await request.json()
+    notif_id = body.get("notification_id")
+    if notif_id:
+        await db.notifications.update_one(
+            {"id": notif_id, "user_id": user["id"]},
+            {"$set": {"is_read": True}}
+        )
+    return {"success": True}
+
+@api_router.post("/notifications/read-all")
+async def mark_all_notifications_read(request: Request):
+    user = await get_current_user(request)
+    await db.notifications.update_many(
+        {"user_id": user["id"], "is_read": False},
+        {"$set": {"is_read": True}}
+    )
+    return {"success": True}
+
+# ==================== OTHER UTILITY ENDPOINTS ====================
 
 @api_router.get("/authorities")
 async def get_authorities():
@@ -577,6 +654,8 @@ async def startup():
     await db.complaints.create_index("id", unique=True)
     await db.complaints.create_index("user_id")
     await db.complaints.create_index("status")
+    await db.notifications.create_index("user_id")
+    await db.notifications.create_index([("user_id", 1), ("is_read", 1)])
     asyncio.create_task(auto_escalation_task())
     logger.info("CivicVoice backend started")
 

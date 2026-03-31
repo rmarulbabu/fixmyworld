@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import ComplaintFormPage from "./pages/ComplaintFormPage";
 import ComplaintDetailPage from "./pages/ComplaintDetailPage";
+import MyComplaintsPage from "./pages/MyComplaintsPage";
 
 function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -35,6 +36,9 @@ function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/dashboard" element={
                   <ProtectedRoute><DashboardPage /></ProtectedRoute>
+                } />
+                <Route path="/my-complaints" element={
+                  <ProtectedRoute><MyComplaintsPage /></ProtectedRoute>
                 } />
                 <Route path="/submit" element={
                   <ProtectedRoute><ComplaintFormPage /></ProtectedRoute>

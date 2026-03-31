@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { Skeleton } from '../components/ui/skeleton';
 import {
   Send, Clock, AlertTriangle, CheckCircle2, FileText,
   MapPin, ChevronRight, Loader2, Filter, BarChart3,
@@ -148,8 +149,18 @@ const DashboardPage = () => {
 
         {/* Complaint List */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={28} className="animate-spin text-purple-500" />
+          <div className="space-y-3" data-testid="dashboard-loading">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="glass-card p-4 sm:p-5 flex items-center gap-4">
+                <Skeleton className="w-10 h-10 rounded-xl flex-shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+                <Skeleton className="w-4 h-4 rounded" />
+              </div>
+            ))}
           </div>
         ) : complaints.length === 0 ? (
           <motion.div

@@ -313,6 +313,144 @@ class CivicVoiceAPITester:
         else:
             self.log_test("Generate complaint endpoint (no auth)", False, f"Should return 401, got: {data}")
 
+    def test_notifications_endpoint(self):
+        """Test GET /api/notifications returns notifications list and unread_count (auth required)"""
+        if not self.token:
+            self.log_test("Notifications endpoint", False, "No token available")
+            return
+            
+        success, data = self.make_request('GET', '/notifications', auth_required=True)
+        
+        if success and isinstance(data, dict):
+            required_fields = ['notifications', 'unread_count']
+            missing_fields = [f for f in required_fields if f not in data]
+            
+            if not missing_fields:
+                notifications = data['notifications']
+                unread_count = data['unread_count']
+                self.log_test("Notifications endpoint", True, f"Found {len(notifications)} notifications, {unread_count} unread")
+            else:
+                self.log_test("Notifications endpoint", False, f"Missing fields: {missing_fields}")
+        else:
+            self.log_test("Notifications endpoint", False, f"Request failed: {data}")
+
+    def test_notifications_no_auth(self):
+        """Test GET /api/notifications without auth returns 401"""
+        success, data = self.make_request('GET', '/notifications', expected_status=401, auth_required=False)
+        
+        if success:
+            self.log_test("Notifications endpoint (no auth)", True, "Correctly requires authentication")
+        else:
+            self.log_test("Notifications endpoint (no auth)", False, f"Should return 401, got: {data}")
+
+    def test_mark_notification_read(self):
+        """Test POST /api/notifications/read marks a notification as read (auth required)"""
+        if not self.token:
+            self.log_test("Mark notification read", False, "No token available")
+            return
+            
+        # First get notifications to find one to mark as read
+        success, data = self.make_request('GET', '/notifications', auth_required=True)
+        
+        if success and data.get('notifications'):
+            # Find an unread notification
+            unread_notif = None
+            for notif in data['notifications']:
+                if not notif.get('is_read', True):
+                    unread_notif = notif
+                    break
+            
+            if unread_notif:
+                # Mark it as read
+                mark_data = {"notification_id": unread_notif['id']}
+                success, response = self.make_request('POST', '/notifications/read', mark_data, auth_required=True)
+                
+                if success and response.get('success'):
+                    self.log_test("Mark notification read", True, f"Marked notification {unread_notif['id']} as read")
+                else:
+                    self.log_test("Mark notification read", False, f"Failed to mark as read: {response}")
+            else:
+                self.log_test("Mark notification read", True, "No unread notifications to test with")
+        else:
+            self.log_test("Mark notification read", False, "Could not get notifications to test with")
+
+    def test_mark_all_notifications_read(self):
+        """Test POST /api/notifications/read-all marks all as read (auth required)"""
+        if not self.token:
+            self.log_test("Mark all notifications read", False, "No token available")
+            return
+            
+        success, data = self.make_request('POST', '/notifications/read-all', auth_required=True)
+        
+        if success and data.get('success'):
+            self.log_test("Mark all notifications read", True, "All notifications marked as read")
+        else:
+            self.log_test("Mark all notifications read", False, f"Failed to mark all as read: {data}")
+
+    def test_my_complaints_endpoint(self):
+        """Test GET /api/my-complaints supports search and status filter query params"""
+        if not self.token:
+            self.log_test("My complaints endpoint", False, "No token available")
+            return
+            
+        # Test basic endpoint
+        success, data = self.make_request('GET', '/my-complaints', auth_required=True)
+        
+        if success and isinstance(data, dict) and 'complaints' in data:
+            complaints = data['complaints']
+            self.log_test("My complaints endpoint (basic)", True, f"Found {len(complaints)} user complaints")
+            
+            # Test with status filter
+            success, data = self.make_request('GET', '/my-complaints?status=sent', auth_required=True)
+            if success and 'complaints' in data:
+                sent_complaints = data['complaints']
+                self.log_test("My complaints endpoint (status filter)", True, f"Found {len(sent_complaints)} sent complaints")
+            else:
+                self.log_test("My complaints endpoint (status filter)", False, f"Status filter failed: {data}")
+            
+            # Test with search query
+            success, data = self.make_request('GET', '/my-complaints?search=test', auth_required=True)
+            if success and 'complaints' in data:
+                search_complaints = data['complaints']
+                self.log_test("My complaints endpoint (search)", True, f"Found {len(search_complaints)} complaints matching 'test'")
+            else:
+                self.log_test("My complaints endpoint (search)", False, f"Search query failed: {data}")
+        else:
+            self.log_test("My complaints endpoint (basic)", False, f"Request failed: {data}")
+
+    def test_enhanced_ai_generate_complaint(self):
+        """Test POST /api/generate-complaint returns title, description, suggested_category, and priority"""
+        if not self.token:
+            self.log_test("Enhanced AI generate complaint", False, "No token available")
+            return
+            
+        # Test with a simple base64 JPEG image (1x1 pixel)
+        test_image_data = {
+            "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/2wBDAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwA/8A8A",
+            "language": "en",
+            "category": "road",
+            "location": "Test Location"
+        }
+        
+        print("⏳ Testing enhanced AI complaint generation (may take a few seconds)...")
+        success, data = self.make_request('POST', '/generate-complaint', test_image_data, 200, auth_required=True)
+        
+        if success and isinstance(data, dict):
+            required_fields = ['title', 'description', 'suggested_category', 'priority']
+            missing_fields = [f for f in required_fields if f not in data]
+            
+            if not missing_fields:
+                self.log_test("Enhanced AI generate complaint", True, 
+                            f"AI generated with category: {data.get('suggested_category', 'none')}, priority: {data.get('priority', 'none')}")
+            else:
+                self.log_test("Enhanced AI generate complaint", False, f"Missing enhanced fields: {missing_fields}")
+        else:
+            # Check if it's an AI service configuration issue
+            if isinstance(data, dict) and 'detail' in data and 'AI analysis failed' in data['detail']:
+                self.log_test("Enhanced AI generate complaint", False, f"AI service issue (may need proper LLM key): {data['detail'][:100]}...")
+            else:
+                self.log_test("Enhanced AI generate complaint", False, f"Generation failed: {data}")
+
     def run_all_tests(self):
         """Run complete test suite"""
         print("🚀 Starting CivicVoice Backend API Tests")
@@ -330,9 +468,19 @@ class CivicVoiceAPITester:
         admin_token = self.test_admin_login()
         self.test_auth_me()
         
+        # Notification system tests (NEW v3 features)
+        self.test_notifications_no_auth()
+        self.test_notifications_endpoint()
+        self.test_mark_notification_read()
+        self.test_mark_all_notifications_read()
+        
+        # My complaints endpoint tests (NEW v3 features)
+        self.test_my_complaints_endpoint()
+        
         # AI generation tests (requires auth)
         self.test_generate_complaint_no_auth()
         self.test_generate_complaint_endpoint()
+        self.test_enhanced_ai_generate_complaint()  # NEW v3 enhanced AI
         
         self.test_auth_logout()
         

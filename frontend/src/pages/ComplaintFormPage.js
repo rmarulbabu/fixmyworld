@@ -93,7 +93,12 @@ const ComplaintFormPage = () => {
         category: form.category || '',
         location: form.location || '',
       });
-      setAiPreview({ title: res.data.title, description: res.data.description });
+      setAiPreview({
+        title: res.data.title,
+        description: res.data.description,
+        suggested_category: res.data.suggested_category || '',
+        priority: res.data.priority || 'medium',
+      });
       setShowPreview(true);
       toast.success(language === 'ta' ? 'AI புகார் உருவாக்கப்பட்டது!' : 'AI complaint generated!');
     } catch (err) {
@@ -106,10 +111,14 @@ const ComplaintFormPage = () => {
 
   const useAiContent = () => {
     if (aiPreview) {
-      setForm((f) => ({ ...f, description: `${aiPreview.title}\n\n${aiPreview.description}` }));
+      const updates = { description: `${aiPreview.title}\n\n${aiPreview.description}` };
+      if (aiPreview.suggested_category && categories.find(c => c.key === aiPreview.suggested_category)) {
+        updates.category = aiPreview.suggested_category;
+      }
+      setForm((f) => ({ ...f, ...updates }));
       setShowPreview(false);
-      setErrors((e) => ({ ...e, description: null }));
-      toast.success(language === 'ta' ? 'புகார் உரை பயன்படுத்தப்பட்டது' : 'Complaint text applied');
+      setErrors((e) => ({ ...e, description: null, category: null }));
+      toast.success(language === 'ta' ? 'புகார் உரை பயன்படுத்தப்பட்டது' : 'AI content applied to form');
     }
   };
 
@@ -311,6 +320,25 @@ const ComplaintFormPage = () => {
                     <p className="text-xs text-white/30 mb-1">Title</p>
                     <p className="text-sm font-medium text-white">{aiPreview.title}</p>
                   </div>
+                  {/* Category & Priority badges */}
+                  <div className="flex items-center gap-2 mb-3">
+                    {aiPreview.suggested_category && (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                        {language === 'ta' ? 'பரிந்துரைக்கப்பட்ட வகை' : 'Suggested'}: {t(aiPreview.suggested_category)}
+                      </span>
+                    )}
+                    {aiPreview.priority && (
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${
+                        aiPreview.priority === 'high' ? 'bg-red-500/10 text-red-400 border border-red-500/20' :
+                        aiPreview.priority === 'medium' ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20' :
+                        'bg-green-500/10 text-green-400 border border-green-500/20'
+                      }`}>
+                        {aiPreview.priority === 'high' ? (language === 'ta' ? 'உயர் முன்னுரிமை' : 'High Priority') :
+                         aiPreview.priority === 'medium' ? (language === 'ta' ? 'நடுத்தர முன்னுரிமை' : 'Medium Priority') :
+                         (language === 'ta' ? 'குறைந்த முன்னுரிமை' : 'Low Priority')}
+                      </span>
+                    )}
+                  </div>
                   <div className="mb-4">
                     <p className="text-xs text-white/30 mb-1">{t('description')}</p>
                     <p className="text-sm text-white/60 leading-relaxed whitespace-pre-wrap border-l-2 border-purple-500/20 pl-3">{aiPreview.description}</p>
@@ -322,7 +350,7 @@ const ComplaintFormPage = () => {
                       data-testid="use-ai-content-btn"
                       className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-gradient-to-r from-purple-600/60 to-pink-600/60 text-white hover:from-purple-600/80 hover:to-pink-600/80"
                     >
-                      <CheckCircle2 size={13} /> {t('useThis')}
+                      <CheckCircle2 size={13} /> {language === 'ta' ? 'படிவத்தில் பயன்படுத்து' : 'Apply to Form'}
                     </button>
                     <button
                       type="button"

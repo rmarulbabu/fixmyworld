@@ -1,0 +1,152 @@
+{
+  "theme": "dark",
+  "archetype": "Hybrid: Archetype 5 (Jewel & Luxury) + Archetype 7 (Electric & Neon)",
+  "emotional_tone": "Authoritative, cutting-edge, empowering, transparent. It feels like a high-end command center rather than a boring government portal.",
+  "colors": {
+    "background": {
+      "base": "#030305",
+      "surface": "rgba(255, 255, 255, 0.02)",
+      "surface_hover": "rgba(255, 255, 255, 0.05)",
+      "glass": "rgba(10, 10, 15, 0.6)"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "tertiary": "#71717A",
+      "accent": "#E879F9"
+    },
+    "brand": {
+      "primary": "#9333EA",
+      "secondary": "#EC4899",
+      "tertiary": "#4F46E5"
+    },
+    "gradients": {
+      "neon_glow": "linear-gradient(135deg, #9333EA 0%, #EC4899 100%)",
+      "subtle_border": "linear-gradient(to bottom right, rgba(255,255,255,0.1), rgba(255,255,255,0.02))",
+      "hero_overlay": "linear-gradient(to bottom, rgba(3,3,5,0.2) 0%, rgba(3,3,5,1) 100%)"
+    },
+    "status": {
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "danger": "#EF4444",
+      "info": "#3B82F6"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Outfit, sans-serif",
+      "body": "Plus Jakarta Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-5xl sm:text-6xl tracking-tight font-bold",
+      "h2": "text-3xl sm:text-4xl tracking-tight font-semibold",
+      "h3": "text-xl sm:text-2xl tracking-tight font-medium",
+      "h4": "text-lg font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-secondary uppercase tracking-[0.1em]"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-6 md:px-12",
+    "section_gap": "py-24 md:py-32",
+    "bento_grid": "grid grid-cols-1 md:grid-cols-4 lg:grid-cols-12 gap-6",
+    "card_padding": "p-6 md:p-8"
+  },
+  "surfaces_and_borders": {
+    "glass_card": {
+      "background": "bg-white/[0.02]",
+      "blur": "backdrop-blur-xl",
+      "border": "border border-white/[0.08]",
+      "shadow": "shadow-[0_8px_32px_rgba(0,0,0,0.5)]",
+      "hover": "hover:bg-white/[0.04] hover:border-purple-500/30 transition-all duration-300"
+    },
+    "neon_button": {
+      "background": "bg-gradient-to-r from-purple-600 to-pink-500",
+      "text": "text-white font-medium",
+      "border": "border-none",
+      "shadow": "shadow-[0_0_20px_rgba(168,85,247,0.4)]",
+      "hover": "hover:shadow-[0_0_30px_rgba(236,72,153,0.6)] hover:scale-[1.02] transition-all duration-300"
+    },
+    "radius": {
+      "base": "rounded-2xl",
+      "inner": "rounded-xl",
+      "pill": "rounded-full"
+    }
+  },
+  "animations": {
+    "framer_motion": {
+      "page_transition": {
+        "initial": { "opacity": 0, "y": 20 },
+        "animate": { "opacity": 1, "y": 0 },
+        "exit": { "opacity": 0, "y": -20 },
+        "transition": { "duration": 0.4, "ease": [0.22, 1, 0.36, 1] }
+      },
+      "stagger_children": {
+        "hidden": { "opacity": 0 },
+        "show": {
+          "opacity": 1,
+          "transition": { "staggerChildren": 0.1 }
+        }
+      },
+      "item_fade_up": {
+        "hidden": { "opacity": 0, "y": 20 },
+        "show": { "opacity": 1, "y": 0, "transition": { "duration": 0.5, "ease": "easeOut" } }
+      }
+    },
+    "micro_interactions": {
+      "hover_lift": "hover:-translate-y-1 transition-transform duration-300 ease-out",
+      "focus_ring": "focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:ring-offset-2 focus:ring-offset-[#030305]"
+    }
+  },
+  "components": {
+    "navbar": "Glassmorphism sticky header. bg-black/40 backdrop-blur-2xl border-b border-white/10. Uses layout id for active tab indicator.",
+    "hero": "Full height min-h-[90vh] with the 'hero_bg_glass' background image spanning the back, overlaid with a radial gradient to blend the center. Huge Typography, 'neon_button' primary CTA, floating 'civic_shield_icon' pulsing with Framer Motion.",
+    "complaint_form": "Multi-step form using standard Shadcn components. The map must use Leaflet.js with 'CartoDB Dark Matter' tiles. Wraps standard Shadcn inputs in a highly padded Glass Card.",
+    "dashboard_stats": "Bento 'Control Room' Grid. 4 column grid. Each stat card uses 'glass_card' with a subtle glowing icon background.",
+    "timeline": "Vertical tracing beam effect. An SVG line that fills with neon purple/pink gradient as the status escalates. Status badges use glowing borders.",
+    "icons": "Use lucide-react. Stroke width 1.5 for elegance.",
+    "map_tiles": "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+  },
+  "media": {
+    "images": [
+      {
+        "id": "hero_bg_glass",
+        "category": "background",
+        "url": "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/9cbea6966c3f580c2c9d5ea82b01c6cfe200633a856152f2ae4fb6dcfc65cbbc.png",
+        "usage": "Use as an absolute positioned, object-cover background behind the hero section. Apply an overlay to darken it slightly."
+      },
+      {
+        "id": "dashboard_bg_glow",
+        "category": "background",
+        "url": "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/078449d5f1f9ad0b43a96078d98d1ecc8d772892a0b1eea6d677fe1ae62b17d3.png",
+        "usage": "Use as a fixed background for the dashboard and details pages, keeping it behind all the glass cards."
+      },
+      {
+        "id": "civic_shield_icon",
+        "category": "logo/icon",
+        "url": "https://static.prod-images.emergentagent.com/jobs/109dd32d-7334-4237-b732-ccf3e2dc4147/images/e9be9c80b22de0fc370ca8ea71482efbd8d923e8d687be556041ef7b259c6357.png",
+        "usage": "Use as the main logo in the Navbar, and as a floating 3D graphic in the hero section."
+      },
+      {
+        "id": "moody_cityscape",
+        "category": "content",
+        "url": "https://images.pexels.com/photos/35035932/pexels-photo-35035932.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "usage": "Use as a background element for the 'Submit Complaint' banner or as a subtle watermark in the authority list."
+      }
+    ]
+  },
+  "testing": {
+    "required_attributes": "All interactive elements must include `data-testid` (e.g., `data-testid='submit-complaint-btn'`)."
+  },
+  "instructions_to_main_agent": [
+    "Install Framer Motion (`npm install framer-motion`) and Leaflet (`npm install leaflet react-leaflet`)",
+    "Install lucide-react if not already present.",
+    "Use 'Outfit' font for all headings, 'Plus Jakarta Sans' for body text. Add them via Google Fonts in index.html.",
+    "Strictly follow the 'glass_card' design for all containers. Avoid flat grey backgrounds.",
+    "Use standard Shadcn components but strip their default borders/backgrounds and apply the 'glass_card' utility classes instead.",
+    "Do NOT use standard Google Maps. Use Leaflet with CartoDB Dark Matter tiles to maintain the dark modern aesthetic.",
+    "When integrating AI generation features, mock them if backend is unavailable but explicitly mark as MOCKED.",
+    "Implement the 8 Indian Government Authorities (e.g., Municipal Corporation, Police, PWD, Electricity Board, Water Board, Pollution Control, Traffic Police, Women's Commission) as select options."
+  ]
+}

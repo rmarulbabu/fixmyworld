@@ -51,7 +51,7 @@ const AuthModal = ({ open, onOpenChange, defaultTab = 'login' }) => {
             <DialogTitle className="text-2xl font-heading font-bold text-white text-center mb-2">
               {tab === 'login' ? 'Welcome Back' : 'Create Account'}
             </DialogTitle>
-            <p className="text-white/40 text-sm text-center font-body">
+            <p className="text-white/40 text-sm text-center font-body" id="auth-modal-desc">
               {tab === 'login'
                 ? 'Sign in to file and track complaints'
                 : 'Join CivicVoice to make your voice heard'}

@@ -120,13 +120,19 @@ const ComplaintFormPage = () => {
     if (!form.category) newErrors.category = t('allFieldsRequired');
     if (!form.location?.trim()) newErrors.location = t('allFieldsRequired');
     setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      const first = Object.values(newErrors)[0];
+      toast.error(first);
+    }
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!validate()) {
-      toast.error(t('allFieldsRequired'));
+      // Scroll to first error
+      const firstError = document.querySelector('[data-testid="image-error"], [data-testid="description-error"]');
+      if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     setSubmitting(true);
@@ -346,7 +352,6 @@ const ComplaintFormPage = () => {
                 value={form.description}
                 onChange={(e) => { setForm((f) => ({ ...f, description: e.target.value })); setErrors((er) => ({ ...er, description: null })); }}
                 className={`glass-input pl-11 min-h-[140px] resize-none ${errors.description ? 'border-red-500/40' : ''}`}
-                required
                 rows={5}
               />
             </div>
@@ -365,7 +370,6 @@ const ComplaintFormPage = () => {
                 value={form.location}
                 onChange={(e) => { setForm((f) => ({ ...f, location: e.target.value })); setErrors((er) => ({ ...er, location: null })); }}
                 className={`glass-input pl-11 ${errors.location ? 'border-red-500/40' : ''}`}
-                required
               />
             </div>
           </div>
@@ -380,7 +384,8 @@ const ComplaintFormPage = () => {
           <motion.button
             whileHover={{ scale: submitting ? 1 : 1.01 }}
             whileTap={{ scale: submitting ? 1 : 0.99 }}
-            type="submit"
+            type="button"
+            onClick={handleSubmit}
             disabled={submitting}
             data-testid="submit-complaint-btn"
             className="neon-btn w-full py-4 rounded-2xl text-base font-medium flex items-center justify-center gap-2.5"

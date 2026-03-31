@@ -345,13 +345,11 @@ async def generate_complaint_from_image(data: GenerateComplaintRequest, request:
     category = data.category
     location = data.location
 
-    # Extract content type and base64 from data URL
+    # Extract base64 from data URL
     if "base64," in image:
         header, base64_data = image.split("base64,", 1)
-        content_type = header.split(":")[1].split(";")[0] if ":" in header else "image/jpeg"
     else:
         base64_data = image
-        content_type = "image/jpeg"
 
     api_key = os.environ.get("EMERGENT_LLM_KEY")
     if not api_key:
@@ -380,7 +378,7 @@ Generate a formal complaint based on what you observe in the image.{category_hin
 You MUST return ONLY valid JSON in this exact format, no other text:
 {{"title": "A clear, concise title summarizing the issue", "description": "A detailed formal complaint paragraph (150-250 words) describing the issue, its impact on citizens, and requesting immediate action"}}"""
 
-        file_content = FileContent(content_type=content_type, file_content_base64=base64_data)
+        file_content = FileContent(content_type="image", file_content_base64=base64_data)
         user_message = UserMessage(text=prompt, file_contents=[file_content])
         response = await chat.send_message(user_message)
 
